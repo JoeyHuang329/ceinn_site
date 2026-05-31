@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CEINN：因果經濟學啟發的序列推薦系統</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --pink-deep:#b68282;
+    --pink-light:#fae9e9;
+    --pink-mid:#e9c9c9;
+    --pink-faint:#f4e0e0;
+    --ink:#3a2e2e;
+    --ink-soft:#6d5a5a;
+    --paper:#fffdfc;
+    --shadow:rgba(120,80,80,.14);
+    --line:#e4cfcf;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    /* 將 Noto Serif TC 移至最前方，確保 Web Font 優先套用 */
+    font-family:"Noto Serif TC", "Source Han Serif TC", "Noto Serif CJK TC", "Songti TC", "STSong", "SimSun", serif;
+    background:
+      radial-gradient(circle at 12% 8%, #fff5f5 0%, transparent 42%),
+      radial-gradient(circle at 88% 92%, #fbeeee 0%, transparent 46%),
+      var(--pink-light);
+    color:var(--ink);
+    line-height:1.95;
+    font-size:17px;
+    letter-spacing:.012em;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 26px;}
+  .layout{display:flex;gap:34px;align-items:flex-start;}
+  main{flex:1 1 auto;min-width:0;}
+  nav.toc{
+    flex:0 0 234px;position:sticky;top:18px;align-self:flex-start;
+    max-height:calc(100vh - 36px);overflow-y:auto;
+    background:rgba(255,253,252,.86);backdrop-filter:blur(4px);
+    border:1px solid var(--line);border-radius:16px;padding:18px 16px;
+    font-size:14.5px;box-shadow:0 6px 20px var(--shadow);
+  }
+  nav.toc h4{margin:.2em 0 .6em;color:var(--pink-deep);font-size:14px;
+    letter-spacing:.08em;border-bottom:1px dashed var(--line);padding-bottom:.4em;}
+  nav.toc a{display:block;color:var(--ink-soft);text-decoration:none;
+    padding:3px 6px;border-radius:7px;margin:1px 0;line-height:1.5;}
+  nav.toc a:hover{background:var(--pink-light);color:var(--pink-deep);}
+  nav.toc a.sub{padding-left:18px;font-size:13.5px;color:#8a7575;}
+  @media(max-width:920px){
+    .layout{flex-direction:column;}
+    nav.toc{position:static;width:100%;max-height:none;flex-basis:auto;}
+  }
+  header.hero{
+    background:linear-gradient(135deg, var(--pink-deep) 0%, #9c6b6b 100%);
+    color:#fff5f5;padding:54px 26px 46px;margin-bottom:8px;
+    box-shadow:0 8px 30px rgba(120,80,80,.3);
+    position:relative;overflow:hidden;
+  }
+  header.hero::after{
+    content:"U = V − λ·C";position:absolute;right:-10px;bottom:-26px;
+    font-size:120px;font-weight:700;opacity:.07;white-space:nowrap;
+    /* 這裡的浮水印也加入 Noto Serif TC */
+    font-family:"Noto Serif TC", "Songti TC", serif;
+  }
+  header.hero .badge{
+    display:inline-block;background:rgba(255,255,255,.18);
+    border:1px solid rgba(255,255,255,.4);border-radius:30px;
+    padding:5px 16px;font-size:13.5px;letter-spacing:.1em;margin-bottom:18px;}
+  header.hero h1{margin:.1em 0;font-size:38px;line-height:1.3;font-weight:700;
+    text-shadow:0 2px 8px rgba(80,40,40,.3);}
+  header.hero .sub-en{font-size:18px;opacity:.92;font-style:italic;
+    letter-spacing:.02em;margin-top:6px;font-family:Georgia,serif;}
+  header.hero .tagline{font-size:16.5px;margin-top:20px;max-width:760px;opacity:.96;}
+  header.hero .meta{margin-top:22px;font-size:14px;opacity:.85;}
+  section{
+    background:var(--paper);border-radius:18px;padding:34px 38px;
+    margin:22px 0;box-shadow:0 4px 18px var(--shadow);
+    border:1px solid #f0e2e2;
+  }
+  section > h2{
+    font-size:27px;color:var(--pink-deep);margin:0 0 4px;font-weight:700;
+    border-left:7px solid var(--pink-deep);padding-left:14px;line-height:1.35;
+  }
+  section > .h2-en{color:#a98a8a;font-style:italic;font-size:15px;
+    margin:0 0 22px 21px;font-family:Georgia,serif;}
+  h3{font-size:21px;color:#8c5a5a;margin:30px 0 10px;font-weight:700;
+    padding-bottom:5px;border-bottom:2px dotted var(--pink-mid);}
+  h4{font-size:18px;color:#9c6b6b;margin:22px 0 8px;font-weight:700;}
+  p{margin:.7em 0;}
+  strong{color:#9c4f4f;font-weight:700;}
+  em{color:#8c5a5a;font-style:normal;
+     background:linear-gradient(transparent 62%, var(--pink-mid) 62%);padding:0 2px;}
+  ul,ol{padding-left:1.5em;}
+  li{margin:.35em 0;}
+  .card{border-radius:14px;padding:18px 22px;margin:18px 0;position:relative;
+    border:1px solid var(--line);}
+  .card .card-tag{display:inline-block;font-size:13px;font-weight:700;
+    letter-spacing:.06em;padding:3px 12px;border-radius:20px;margin-bottom:10px;}
+  .card.intuition{background:#f0eaed;border-color:#ccc5c7;}
+  .card.intuition .card-tag{background:#836a72;color:#fff;}
+  .card.concept{background:var(--pink-light);border-color:var(--pink-mid);}
+  .card.concept .card-tag{background:var(--pink-deep);color:#fff;}
+  .card.analogy{background:#ebeff5;border-color:#cfd4e2;}
+  .card.analogy .card-tag{background:#6f7aa0;color:#fff;}
+  .card.warn{background:#fdf3f3;border-color:#edc6c6;}
+  .card.warn .card-tag{background:#c1666a;color:#fff;}
+  .card.math{background:#f3f0f7;border-color:#d8cfe6;}
+  .card.math .card-tag{background:#8674a8;color:#fff;}
+  .card p:first-of-type{margin-top:0;}
+  .card p:last-child{margin-bottom:0;}
+  .qa{margin:16px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    background:#fffdfc;}
+  .qa .q{background:linear-gradient(90deg,var(--pink-light),#fff);
+    padding:15px 20px;cursor:pointer;font-weight:700;color:#9c4f4f;
+    display:flex;align-items:flex-start;gap:11px;list-style:none;font-size:16.5px;}
+  .qa .q::-webkit-details-marker{display:none;}
+  .qa .q .qmark{flex:0 0 auto;background:var(--pink-deep);color:#fff;
+    width:27px;height:27px;border-radius:50%;display:inline-flex;
+    align-items:center;justify-content:center;font-size:15px;}
+  .qa .q .who{font-size:11.5px;font-weight:600;color:#fff;background:#c79a9a;
+    padding:2px 9px;border-radius:12px;margin-left:auto;flex:0 0 auto;
+    align-self:center;letter-spacing:.04em;white-space:nowrap;}
+  .qa[open] .q{border-bottom:1px solid var(--line);}
+  .qa .a{padding:16px 22px 20px;}
+  .qa .a .alabel{font-weight:700;color:var(--pink-deep);margin-right:6px;}
+  .formula{background:#faf6fb;border:1px solid #e0d6ea;border-radius:12px;
+    padding:16px 20px;margin:14px 0;overflow-x:auto;text-align:center;font-size:18px;}
+  .formula .note{display:block;font-size:13.5px;color:var(--ink-soft);
+    margin-top:8px;text-align:left;}
+  .vardef{margin:10px 0;padding-left:4px;}
+  .vardef li{margin:5px 0;}
+  code,.mono{font-family:"DejaVu Sans Mono","Consolas",monospace;
+    background:#f2e7e7;color:#9c4f4f;padding:1.5px 6px;border-radius:5px;font-size:14.5px;}
+  pre{background:#352b2b;color:#f0e4e4;border-radius:12px;padding:18px 20px;
+    overflow-x:auto;font-size:14px;line-height:1.7;
+    font-family:"DejaVu Sans Mono","Consolas",monospace;}
+  .tablewrap{overflow-x:auto;margin:18px 0;}
+  table{border-collapse:collapse;width:100%;font-size:15px;background:#fff;}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:center;}
+  th{background:var(--pink-deep);color:#fff;font-weight:700;}
+  tbody tr:nth-child(even){background:var(--pink-light);}
+  td.row-label{background:#f6ecec;font-weight:700;color:#8c5a5a;text-align:left;}
+  .win{background:#e7f1ea !important;font-weight:700;color:#3e7a55;}
+  .flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:18px 0;}
+  .flow .step{flex:1 1 150px;background:var(--pink-light);border:1px solid var(--pink-mid);
+    border-radius:12px;padding:13px 15px;font-size:14.5px;position:relative;}
+  .flow .step .n{display:inline-block;background:var(--pink-deep);color:#fff;
+    width:23px;height:23px;border-radius:50%;text-align:center;line-height:23px;
+    font-size:13px;margin-bottom:6px;}
+  .flow .arrow{align-self:center;color:var(--pink-deep);font-size:22px;flex:0 0 auto;}
+  .statgrid{display:flex;flex-wrap:wrap;gap:14px;margin:20px 0;}
+  .stat{flex:1 1 150px;background:linear-gradient(135deg,#fff,var(--pink-light));
+    border:1px solid var(--pink-mid);border-radius:14px;padding:16px;text-align:center;}
+  .stat .big{font-size:30px;font-weight:700;color:var(--pink-deep);display:block;line-height:1.2;}
+  .stat .lbl{font-size:13.5px;color:var(--ink-soft);margin-top:4px;}
+  .pill{display:inline-block;background:var(--pink-faint);border:1px solid var(--pink-mid);
+    border-radius:20px;padding:2px 12px;font-size:13.5px;color:#8c5a5a;margin:2px;}
+  footer{text-align:center;color:var(--ink-soft);font-size:13.5px;padding:30px 20px 50px;}
+  hr.soft{border:none;border-top:1px dashed var(--line);margin:26px 0;}
+  .toplink{position:fixed;right:20px;bottom:20px;background:var(--pink-deep);
+    color:#fff;width:46px;height:46px;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;text-decoration:none;
+    box-shadow:0 4px 14px var(--shadow);font-size:20px;z-index:50;}
+  .diagram{width:100%;height:auto;display:block;margin:10px auto;}
+</style>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$']]
+    },
+    svg: {
+      fontCache: 'global'
+    }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="badge">國立政治大學 · 2026 Innofest 期末聯展</span>
+    <h1>CEINN：因果經濟學啟發的<br>序列推薦神經網路</h1>
+    <div class="sub-en">CEINN: Causal Economics-Informed Neural Networks for Sequential Recommendation</div>
+    <p class="tagline">
+      研究團隊：黃旭寬、常興宥、黃育緯、張綺均、吳敘辰 ｜ 指導老師：魏綾音老師
+    </p>
+    <p class="tagline">
+      機器學習觀念與應用課程的專題研究，主要關於推薦系統。
+      我們提出 CEINN，嘗試結合因果推論曝光分解與隨機效用最大化的序列推薦理論框架，在實驗中的測試集能有良好的泛化能力表現，優於 2019 年以前論文的經典推薦系統模型。
+    </p>
+    <div class="meta">撰文：黃旭寬 ｜ 網頁設計：Opus 4.7 ｜ 閱讀難度：應該可以看得懂</div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="layout">
+
+<nav class="toc">
+  <h4>目錄</h4>
+  <a href="#how-to">▸ 怎麼看這份導讀</a>
+  <a href="#abstract">0 · 三句話看懂 CEINN</a>
+  <a href="#problem">1 · 我們在解什麼問題</a>
+  <a href="#bias" class="sub">1.1 流行度偏差</a>
+  <a href="#two-ideas" class="sub">1.2 兩條對策</a>
+  <a href="#pipeline">2 · 整體架構一覽</a>
+  <a href="#preprocess">3 · 資料前處理</a>
+  <a href="#backbone">4 · 序列骨幹</a>
+  <a href="#deconfound">5 · 因果去混淆</a>
+  <a href="#ips" class="sub">5.1 IPS 逆傾向加權</a>
+  <a href="#grl" class="sub">5.2 GRL 梯度反轉</a>
+  <a href="#economics">6 · 經濟效用模組</a>
+  <a href="#utility" class="sub">6.1 隨機效用理論</a>
+  <a href="#vlc" class="sub">6.2 V、C、λ 三零件</a>
+  <a href="#loss">7 · 聯合損失與訓練</a>
+  <a href="#results">8 · 實驗結果</a>
+  <a href="#baselines">9 · 比較對象是誰</a>
+  <a href="#limits">10 · 誠實的限制</a>
+  <a href="#qa-bank">★ 問答快速索引</a>
+</nav>
+
+<main>
+
+<section id="how-to">
+  <h2>怎麼看這份導讀</h2>
+  <p class="h2-en">How to read this guide</p>
+  <div class="card analogy"><span class="card-tag">直覺類比</span> 用生活化比喻先建立感覺。<strong>零基礎觀眾只讀這種卡片就能掌握主線。</strong></div>
+  <div class="card concept"><span class="card-tag">觀念釐清</span> 解釋容易混淆或需要背景知識的專有名詞。<strong>適合大一、大二補觀念。</strong></div>
+  <div class="card math"><span class="card-tag">數學詳解</span> 把公式一個符號一個符號拆開。<strong>大三以上或想深究的人讀這裡。</strong></div>
+  <div class="card warn"><span class="card-tag">常見誤解 / 注意</span> 標出容易踩的坑，或教授／審稿人會追問的點。</div>
+  <p>※ 每章結尾有可點開的<strong>「預期問答」</strong>，模擬當天不同背景的人會問的問題，<a href="#qa-bank">★ 問答快速索引</a> 。</p>
+</section>
+
+<section id="abstract">
+  <h2>0 · 三句話看懂 CEINN</h2>
+  <p class="h2-en">CEINN in three sentences</p>
+  <ol>
+    <li><strong>問題：</strong>推薦系統的訓練資料天生偏心熱門商品，模型容易學成「無腦推熱門」，冷門但你會喜歡的東西被埋沒。</li>
+    <li><strong>方法：</strong>CEINN 一邊用<em>因果推論</em>把這種「曝光偏差」校正掉、把「流行度」資訊從模型記憶中趕走；一邊借<em>經濟學的選擇理論</em>，把推薦分數重新定義成「想要的程度 − 選它的成本」。</li>
+    <li><strong>結果：</strong>在兩個公開資料集（Amazon Beauty、MovieLens 10M）的<strong>最終測試集</strong>上，CEINN 的推薦品質整體<strong>超越包含 SASRec、BERT4Rec 在內的五個經典基準</strong>，且在冷門商品上的改善尤其明顯。</li>
+  </ol>
+  <div class="statgrid">
+    <div class="stat"><span class="big">2</span><span class="lbl">套理論工具<br>因果推論 + 經濟學</span></div>
+    <div class="stat"><span class="big">5</span><span class="lbl">個比較基準模型</span></div>
+    <div class="stat"><span class="big">+10%</span><span class="lbl">MovieLens 測試集<br>NDCG@10 勝 SASRec</span></div>
+    <div class="stat"><span class="big">3</span><span class="lbl">核心模組<br>骨幹／去混淆／效用</span></div>
+  </div>
+  <div class="card intuition">
+    <span class="card-tag">直覺類比</span>
+    <p>把推薦系統想成書店店員。<strong>普通店員</strong>看到暢銷榜就一直推暢銷書——「大家都買 = 應該不會錯」。<strong>CEINN 這位店員</strong>會多想兩件事：（1）「這本沒人買，是真的不好，還是只是擺角落沒人看到？」（2）「這位客人雖然喜歡這本，但它很貴／類型他最近看膩了，他真的會選嗎？」第一個念頭是<em>因果去偏</em>，第二個是<em>經濟效用</em>。</p>
+  </div>
+</section>
+
+
+<section id="problem">
+  <h2>1 · 我們到底在解什麼問題</h2>
+  <p class="h2-en">The problem: why "recommendation" is harder than it looks</p>
+
+  <h3>1.0 先定義「序列推薦」</h3>
+  <p>想像追蹤一位使用者在 Netflix 的行為：他依時間順序看了一連串電影、每部給了評分。我們手上的資料長這樣：</p>
+  <div class="formula">
+    $$S_u = \big[(i_1, r_1, t_1),\ (i_2, r_2, t_2),\ \dots,\ (i_n, r_n, t_n)\big]$$
+    <span class="note">$S_u$＝使用者 $u$ 的互動序列；每個括號是一次互動，含三件事：$i_k$＝第 $k$ 個<strong>物品編號</strong>、$r_k$＝<strong>評分</strong>、$t_k$＝<strong>時間戳</strong>。</span>
+  </div>
+  <p><strong>任務</strong>：看完前面的互動，預測下一個他會選的物品。「序列」的意思是<em>順序很重要</em>——你昨天看完《教父1》，今天比較可能想看《教父2》而不是《冰雪奇緣》。</p>
+  <div class="card math">
+    <span class="card-tag">數學詳解：從靜態偏好到隨機過程（State Transition）</span>
+    <p>傳統推薦系統（如矩陣分解）暗中假設使用者偏好是「靜態」的——就像在算一個全局相似度矩陣，今天的你和三年前的你被當作同一個人。但真實的使用者行為是一個帶有強烈<strong>時間依賴性（Sequential Dependency）</strong>的隨機過程（Stochastic Process），偏好會隨歷史軌跡而漂移。序列推薦的本質，是去估計這樣一個<em>條件機率分布</em>：</p>
+    <div class="formula">$$P\!\left(i_{n+1} \mid S_u\right) \;=\; P\!\left(i_{n+1} \mid (i_1,r_1,t_1),\ \dots,\ (i_n,r_n,t_n)\right)$$
+    <span class="note">給定整串歷史軌跡，預測時刻 $t_{n+1}$ 發生特定互動的機率。模型不只要學「使用者喜歡什麼」（靜態），更要學「使用者<em>當下這個狀態</em>喜歡什麼」（動態）。</span></div>
+    <p>實作上，整串歷史會被骨幹網路（§4）壓縮成單一狀態向量 $h_t$，再代回上式得到 $P(i_{n+1}\mid h_t)$。也因為要嚴守時間因果（不能拿未來資訊去預測過去），§4.2 才需要動用因果遮罩——它不是裝飾，而是這條機率定義的硬性結構要求。</p>
+  </div>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清</span>
+    <p><strong>什麼是「全排序評估（Full Ranking）」？</strong>評估時，模型要對<em>全部</em>商品（Amazon 約 1.2 萬個、MovieLens 約 1 萬個）打分，然後看「真正的答案」被排在第幾名。排越前面越好。這比「只跟少數幾個誘餌比」嚴格得多，也是本研究所有模型（含基準）共用的公平評估方式。</p>
+  </div>
+
+  <h3 id="bias">1.1 核心痛點：流行度偏差（Popularity Bias）</h3>
+  <div class="card analogy">
+    <span class="card-tag">直覺類比</span>
+    <p>你在訓練資料裡看到：某使用者<strong>沒看過</strong>某部冷門紀錄片。這代表「他不喜歡紀錄片」嗎？<strong>不一定。</strong>更可能是這部片根本沒被平台推薦給他、他壓根沒機會看到。也就是說，「沒互動」這件事，被兩個完全不同的原因混在一起了：<br>（1）真的不喜歡（<em>偏好</em>問題）<br>（2）根本沒被曝光（<em>曝光</em>問題）</p>
+  </div>
+  <p>論文用一條機率公式把這兩件事拆開：</p>
+  <div class="formula">
+    $$P(Y_{ui}=1) \;=\; \underbrace{P(E_{ui}=1)}_{\text{有沒有被曝光}} \;\times\; \underbrace{P(Y_{ui}=1 \mid E_{ui}=1)}_{\text{曝光了之後，喜不喜歡}}$$
+  </div>
+  <div class="card math">
+    <span class="card-tag">數學詳解</span>
+    <ul class="vardef">
+      <li>$Y_{ui}=1$：我們在資料裡<strong>觀測到</strong>使用者 $u$ 對物品 $i$ 有正向互動（買了／看了／給高分）。</li>
+      <li>$E_{ui}=1$：物品 $i$ 曾經被<strong>曝光（Exposure）</strong>給 $u$（他有機會看到這個選項）。</li>
+      <li>右邊第一項 $P(E_{ui}=1)$：被曝光的機率——熱門物品天生比較大。</li>
+      <li>右邊第二項 $P(Y_{ui}=1\mid E_{ui}=1)$：<strong>在被曝光的前提下</strong>，喜歡的機率——<em>這才是我們真正想學的「偏好」</em>。</li>
+    </ul>
+    <p><strong>這條式子在說：</strong>觀測到的互動 ＝ 曝光機率 × 真實偏好。麻煩在於熱門物品的「曝光機率」本來就高，所以模型若直接學「觀測到的互動」，會學成「推薦熱門」的捷徑，而不是理解真實偏好。</p>
+  </div>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清</span>
+    <p><strong>什麼是「混淆變數（confounder）」？</strong>一個同時影響「原因」和「結果」的第三者，在因果推論裡叫混淆變數，通常記作 $Z$。這裡的「流行度」同時影響了「曝光機率」與「我們觀測到正向互動的機率」，所以流行度就是 $Z$。CEINN 的一大半工作，就是想辦法把 $Z$ 的影響除掉。</p>
+  </div>
+  <p>資料也佐證了這個問題的嚴重性：</p>
+  <div class="statgrid">
+    <div class="stat"><span class="big">0.50</span><span class="lbl">Amazon 流行度 Gini 係數<br>（中等偏高集中）</span></div>
+    <div class="stat"><span class="big">0.80</span><span class="lbl">MovieLens Gini 係數<br>（前 20% 電影佔 84% 互動）</span></div>
+    <div class="stat"><span class="big">≈7000</span><span class="lbl">MovieLens 最冷門物品<br>逆傾向權重 1/p（會爆炸）</span></div>
+  </div>
+
+  <h3 id="two-ideas">1.2 CEINN 的兩條對策（全文地圖）</h3>
+  <p>CEINN = <strong>C</strong>ausal <strong>E</strong>conomics-<strong>I</strong>nformed <strong>N</strong>eural <strong>N</strong>etwork，名字裡兩個關鍵字各對應一條對策：</p>
+  <div class="flow">
+    <div class="step"><span class="n">A</span><strong> Causal 因果（第 5 章）</strong><br>用 <em>IPS</em> 對冷門物品的損失「加重補償」；用 <em>GRL</em> 強迫模型「忘記」流行度。</div>
+    <div class="arrow">＋</div>
+    <div class="step"><span class="n">B</span><strong> Economics 經濟（第 6 章）</strong><br>把推薦分數重新定義成經濟學的<em>效用</em>：<br>$U = V - \lambda_u\, C$（想要程度 − 個人敏感度 × 成本）。</div>
+  </div>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>推熱門 items 有什麼不好？大家都愛的東西推給大家不對嗎？<span class="who">零基礎</span></summary>
+    <div class="a"><span class="alabel">A：</span>短期看起來沒錯，但有三個長期問題。第一，<strong>個人化失效</strong>——如果人人收到的推薦都一樣，那推薦系統就退化成排行榜，失去意義。第二，<strong>長尾被埋沒</strong>——你可能真的會愛某部冷門電影，但它永遠排不上來，你就永遠遇不到它，這對使用者和小眾創作者都是損失。第三，<strong>回饋循環惡化</strong>——越推熱門 → 熱門越熱門 → 系統越偏，形成惡性循環。CEINN 想打破這個循環。</div>
+  </details>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>「曝光偏差」和統計學的「抽樣偏差」是同一件事嗎？<span class="who">大二／大三</span></summary>
+    <div class="a"><span class="alabel">A：</span>精神上是同一家族。抽樣偏差指「你蒐集到的樣本不能代表母體」。曝光偏差是它在推薦場景的特例：我們只觀測得到「被曝光過」的互動，而被曝光的機率又和流行度相關，所以觀測資料系統性地偏向熱門物品。CEINN 用的 IPS（逆傾向加權）其實就是統計學處理這類「有偏抽樣」的經典工具——重要性抽樣（importance sampling），第 5.1 節會詳談。</div>
+  </details>
+</section>
+
+<section id="pipeline">
+  <h2>2 · 整體架構一覽</h2>
+  <p class="h2-en">System overview</p>
+  <p>在鑽進細節前，先看一張全景圖。使用者歷史先被「序列骨幹」壓成一個狀態向量 $h_t$，這個向量同時餵給兩條路：因果去混淆、經濟效用。</p>
+
+  <svg class="diagram" viewBox="0 0 760 430" xmlns="http://www.w3.org/2000/svg" font-family="serif">
+    <defs>
+      <marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#b68282"/>
+      </marker>
+    </defs>
+    <!-- input -->
+    <rect x="220" y="14" width="320" height="52" rx="10" fill="#fae9e9" stroke="#b68282"/>
+    <text x="380" y="38" text-anchor="middle" font-size="14" fill="#9c4f4f" font-weight="bold">輸入：使用者歷史序列</text>
+    <text x="380" y="56" text-anchor="middle" font-size="12" fill="#6d5a5a">物品 ID ｜ 評分 ｜ 時間差</text>
+    <line x1="380" y1="66" x2="380" y2="92" stroke="#b68282" stroke-width="2" marker-end="url(#ah)"/>
+    <!-- backbone -->
+    <rect x="200" y="94" width="360" height="64" rx="10" fill="#b68282" stroke="#9c6b6b"/>
+    <text x="380" y="120" text-anchor="middle" font-size="15" fill="#fff" font-weight="bold">序列骨幹 Sequential Backbone（第4章）</text>
+    <text x="380" y="142" text-anchor="middle" font-size="12.5" fill="#fff5f5">因果遮罩 Transformer → 狀態向量 h_t</text>
+    <!-- split -->
+    <line x1="300" y1="158" x2="180" y2="206" stroke="#b68282" stroke-width="2" marker-end="url(#ah)"/>
+    <line x1="460" y1="158" x2="580" y2="206" stroke="#b68282" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="380" y="186" text-anchor="middle" font-size="12" fill="#9c4f4f">h_t 同時餵給兩條路</text>
+    <!-- left: deconfound -->
+    <rect x="20" y="208" width="320" height="118" rx="10" fill="#EDE7F4" stroke="#8674a8"/>
+    <text x="180" y="232" text-anchor="middle" font-size="14.5" fill="#9c4f4f" font-weight="bold">因果去混淆（第5章）</text>
+    <text x="180" y="256" text-anchor="middle" font-size="12.5" fill="#6d5a5a">① 傾向估計 p_i = P(曝光 | Z)</text>
+    <text x="180" y="276" text-anchor="middle" font-size="12.5" fill="#6d5a5a">② IPS：對冷門物加重權重</text>
+    <text x="180" y="296" text-anchor="middle" font-size="12.5" fill="#6d5a5a">③ GRL：把流行度趕出 h_t</text>
+    <text x="180" y="316" text-anchor="middle" font-size="11.5" fill="#8674a8" font-weight="bold">目標：讓 h_t ⊥ 流行度 Z</text>
+    <!-- right: economics -->
+    <rect x="420" y="208" width="320" height="118" rx="10" fill="#EBEDF7" stroke="#6f7aa0"/>
+    <text x="580" y="232" text-anchor="middle" font-size="14.5" fill="#9c4f4f" font-weight="bold">經濟效用（第6章）</text>
+    <text x="580" y="256" text-anchor="middle" font-size="12.5" fill="#6d5a5a">V＝主觀價值（想要程度）</text>
+    <text x="580" y="276" text-anchor="middle" font-size="12.5" fill="#6d5a5a">C＝成本（價格／心理摩擦）</text>
+    <text x="580" y="296" text-anchor="middle" font-size="12.5" fill="#6d5a5a">λ_u＝個人成本敏感度</text>
+    <text x="580" y="316" text-anchor="middle" font-size="12.5" fill="#6f7aa0" font-weight="bold">U = V − λ_u · C</text>
+    <!-- merge -->
+    <line x1="180" y1="326" x2="330" y2="372" stroke="#b68282" stroke-width="2" marker-end="url(#ah)"/>
+    <line x1="580" y1="326" x2="430" y2="372" stroke="#b68282" stroke-width="2" marker-end="url(#ah)"/>
+    <rect x="250" y="374" width="260" height="46" rx="10" fill="#fae9e9" stroke="#b68282"/>
+    <text x="380" y="402" text-anchor="middle" font-size="13.5" fill="#9c4f4f" font-weight="bold">聯合損失 → 訓練（第7章）</text>
+  </svg>
+
+  <div class="card concept">
+    <span class="card-tag">觀念釐清</span>
+    <p><strong>關鍵設計：兩條路共用同一張「物品向量表」。</strong>物品 ID 的 embedding（向量查找表）只建立一次，骨幹、價值頭、敏感度網路全部共用同一份（術語叫 <em>weight tying，權重綁定</em>）。這讓「使用者狀態 $h_t$」和「物品向量」天生就活在同一個座標系裡——第 6.2 節會看到，這是價值頭能用「恆等初始化」技巧的前提。</p>
+  </div>
+</section>
+
+
+<section id="preprocess">
+  <h2>3 · 資料前處理 ——「經濟學」從這裡就開始</h2>
+  <p class="h2-en">Data preprocessing: where "economics-informed" actually begins</p>
+  <div class="card analogy">
+    <span class="card-tag">直覺類比</span>
+    <p>很多人以為「方法」只在模型裡。但 CEINN 的成本函數需要的所有經濟訊號（價格、市場排名、類型重疊度……），其實是在<strong>訓練前</strong>就一次算好、存檔、凍結，訓練時只是「查表」。就像廚師備料：開火前先把所有食材洗好切好擺盤，炒菜時才不會手忙腳亂。這一章講這些「料」怎麼備、以及怎麼<strong>避免作弊（資料洩漏）</strong>。</p>
+  </div>
+
+  <h3>3.1 通用四步驟</h3>
+  <div class="flow">
+    <div class="step"><span class="n">1</span><strong> 5-core 過濾</strong><br>互動少於 5 次的使用者／物品丟掉（資訊太少學不出東西）。</div>
+    <div class="step"><span class="n">2</span><strong> ID 重映射</strong><br>把亂碼 ID 重編成連續整數 1,2,3…，編號 0 留給 PAD。</div>
+    <div class="step"><span class="n">3</span><strong> 時序留一分割</strong><br>每人按時間排好：最後一筆→測試、倒數第二→驗證、其餘→訓練。</div>
+    <div class="step"><span class="n">4</span><strong> 序列截斷</strong><br>太長的歷史只留最近 L 筆（Amazon 50、MovieLens 200）。</div>
+  </div>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清</span>
+    <p><strong>什麼是 PAD？為什麼編號 0 很特別？</strong>神經網路要求每筆輸入長度一致，但每人序列長短不一。解法是「補零（padding）」：短序列右邊塞一堆編號 0 的假位置湊到固定長度。這個編號 0 就叫 PAD。整個系統約定：<em>編號 0 永遠是假的、要被忽略</em>。後面你會反覆看到「PAD 要遮罩掉」「PAD 不算損失」，都是在說「別讓假資料污染計算」。</p>
+  </div>
+  <div class="card warn">
+    <span class="card-tag">常見誤解</span>
+    <p><strong>為什麼用「時序」分割，不能隨機抽？</strong>推薦是在「預測未來」。如果隨機把某人「中間」的互動抽去當測試，等於讓模型「看過未來再預測過去」，這叫<strong>資料洩漏（data leakage）</strong>，會讓評估分數虛高、論文結論不可信。按時間切、永遠拿最後一筆當測試，才模擬真實情境。</p>
+  </div>
+
+  <h3>3.2 時間差的「對數分位分桶」</h3>
+  <div class="card analogy">
+    <span class="card-tag">直覺類比</span>
+    <p>相鄰互動的時間差範圍超級大：可能 30 秒（連續評分），也可能 3 年（隔很久才回來）。MovieLens 的時間差橫跨 <strong>8.47 個數量級</strong>。如果直接把秒數丟進網路，「30 秒」和「31 秒」幾乎沒差、但「30 秒」和「3 年」差了上億——尺度完全失衡，網路學不動。解法兩招合用：先<strong>取對數</strong>（把乘法尺度變加法尺度），再<strong>分桶</strong>（像把連續身高切成「矮／中／高」幾桶，每桶給一個編號）。</p>
+  </div>
+  <div class="card math">
+    <span class="card-tag">數學詳解</span>
+    <p>CEINN 用「<em>等頻</em>分桶」——讓每桶樣本數量差不多（而非每桶寬度一樣）。分兩步：</p>
+    <p><strong>① Fit（只在訓練集找切割邊界）：</strong></p>
+    <div class="formula">$$\text{edges} = \mathrm{Quantile}\big(\{\ell_j\},\ \{0, \tfrac1n, \tfrac2n, \dots, 1\}\big)$$
+    <span class="note">$\ell_j=\log_{10}(x_j+1)$ 是第 $j$ 個時間差取對數（$+1$ 避免 $\log 0=-\infty$）；$\mathrm{Quantile}$ 取分位點當邊界。例如 4 桶時取 0%、25%、50%、75%、100% 五個位置。</span></div>
+    <p><strong>② Transform：</strong>用上面凍結的邊界，把新資料分到對應的桶。</p>
+  </div>
+  <div class="card warn">
+    <span class="card-tag">△ 防作弊關鍵：fit／transform 分離</span>
+    <p>切割邊界<strong>只能用訓練集算</strong>，然後「凍結」，原封不動套用到驗證／測試集。如果用測試集資料去算邊界，等於偷看了測試集的分布——又是資料洩漏。這個「先 fit 後凍結再 transform」的紀律，貫穿整個前處理。<span class="pill">對應程式：utils/math_utils.py</span></p>
+  </div>
+
+  <h3>3.3 兩個資料集、兩種「成本」材料</h3>
+  <h4>(A) Amazon Beauty：顯式經濟成本（真的有價格）</h4>
+  <div class="tablewrap"><table>
+    <thead><tr><th>經濟訊號</th><th>怎麼算</th><th>EDA 證據</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">log(價格)</td><td>取對數；缺值用「同類別中位數→全域中位數」補</td><td>95% 商品有價格</td></tr>
+      <tr><td class="row-label">類別 φ</td><td>每物品歸一葉類別；冷門類別併成 UNK</td><td>共 222 類</td></tr>
+      <tr><td class="row-label">品牌 ψ</td><td>同上，冷門品牌併 UNK</td><td>共 2077 品牌</td></tr>
+      <tr><td class="row-label">流行度桶 Z</td><td>對 log(salesRank) 做 10 等頻分桶</td><td>98% 覆蓋、可漂亮分桶</td></tr>
+    </tbody>
+  </table></div>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清</span>
+    <p>這裡藏了兩個漂亮的論證（都被資料支持）：<br>
+    <strong>(1) 為什麼成本要有「價格 × 類別」交互項？</strong>EDA 算出類別對價格有顯著解釋力。白話：<em>同樣 30 美元，在精華液算便宜貨、在指甲油算高檔貨</em>。所以光看價格不夠，要乘上類別才知道「對這個品類的消費者，這價格算貴還是便宜」。<br>
+    <strong>(2) 為什麼價格和流行度可分別當不同角色？</strong>兩者相關係數只有 −0.04（幾乎無關）。價格當「顯式成本」、salesRank 當「混淆變數 $Z$」，無關代表它們不會打架，係數能穩定估計。</p>
+  </div>
+
+  <h4>(B) MovieLens 10M：隱式行為摩擦（沒有價格）</h4>
+  <p>MovieLens 沒價格、沒市場排名，改用「行為摩擦」當成本，且訊號是<strong>動態的</strong>（隨歷史與時間改變）。三個產物：</p>
+  <ul>
+    <li><strong>會話切分：</strong>78.9% 相鄰評分發生在 60 秒內——這不是真實觀影間隔，而是「一次補登多部舊片評分」（批次補評）。把 60 秒內視為同一會話，會話內的時間差設成 PAD，只保留跨會話的真實間隔。</li>
+    <li><strong>動態流行度 $Z_i(t)$：</strong>「這部片到目前為止累積被看過幾次」。用它取代 salesRank。</li>
+    <li><strong>GenreRed（類型冗餘）：</strong>用 Jaccard 相似度量「候選片的類型」和「使用者過去看過的類型」重疊多少，當「看膩了」的心理成本。</li>
+  </ul>
+  <div class="card math">
+    <span class="card-tag">數學詳解：動態流行度與防洩漏</span>
+    <div class="formula">$$Z_i(t) = \big|\{\,k : i_k = i,\ t_k < t,\ \text{且這筆在訓練集}\,\}\big|$$
+    <span class="note">$|\{\cdots\}|$＝集合大小（數有幾個）；條件 $t_k<t$ 是<strong>嚴格早於</strong>當前時刻。也就是「在 $t$ 之前，這部片被互動過的總次數」。</span></div>
+    <p><strong>防洩漏紀律（容易寫錯）：</strong>程式掃描每筆時<em>先記錄當前累積次數，再把計數器 +1</em>。這保證 $Z_i(t)$ 是「嚴格在 $t$ 之前」的次數，不會把當前這筆算進去——否則等於偷看當下答案。</p>
+  </div>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清：Jaccard 相似度</span>
+    <div class="formula">$$J(A,B)=\frac{|A\cap B|}{|A\cup B|}$$</div>
+    <p>兩集合「重疊的比例」。例：候選片類型 $A=\{$動作, 科幻$\}$、使用者歷史類型 $B=\{$動作, 喜劇, 愛情$\}$，交集 1 個、聯集 4 個，$J=1/4=0.25$。完全一樣是 1、完全不重疊是 0。這裡量「新片的類型，跟看膩的類型多重疊」。</p>
+  </div>
+  <div class="card warn">
+    <span class="card-tag">▧ 值得學習的科學態度</span>
+    <p>EDA 前測發現「類型看膩」的假說其實<strong>站不住腳</strong>：照理說類型越重複評分該越低，但資料顯示重複度高的組評分反而<em>略高</em>——這是「主動選同類型的人本來就是鐵粉，給分本來就高」的<strong>選擇性偏差</strong>。所以論文沒硬把 GenreRed 當成本，而是把它的權重 $\beta_1$ 設成很小的正值，<em>觀察訓練時 $\beta_1$ 會往哪走</em>。若跑到 0 或負數，那是「資料告訴我們假說在這裡不成立」的發現，不是 bug。</p>
+  </div>
+
+  <h3>3.4 為什麼說「前處理就是經濟學的起點」：特徵隔離原則</h3>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清</span>
+    <p>CEINN 刻意讓<strong>使用者狀態向量 $h_t$ 與經濟訊號分離</strong>：骨幹只吃「物品 ID、評分、時間差」；而價格、排名、類別、品牌、類型一律<em>不進 $h_t$</em>，只流向下游的成本 $C$ 和混淆變數 $Z$。為什麼？想像 $h_t$ 是一張<strong>乾淨的畫布</strong>。若讓流行度資訊混進 $h_t$，第 5 章想「把流行度趕出 $h_t$」就會很難。把經濟訊號從一開始就分流出去，去混淆模組才能在乾淨畫布上動刀。</p>
+  </div>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>你怎麼確定這些前處理沒有 bug？資料量這麼大。<span class="who">教授／審稿</span></summary>
+    <div class="a"><span class="alabel">A：</span>前處理腳本在每個資料集處理完都會跑一組<strong>後置不變量檢查（invariants）</strong>：例如「所有物品 ID 落在 [1, n_items] 內」「時間差桶在合法範圍」「動態 $Z$ 隨時間單調非遞減（抽樣 20 個物品驗證）」「驗證／測試的物品沒洩漏進同使用者的訓練序列」。任一檢查失敗就拒絕宣告成功、不讓後續訓練啟動。這是把「資料正確性」當成一道品質閘門。</div>
+  </details>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>為什麼 Amazon 用靜態流行度、MovieLens 用動態的？不能統一嗎？<span class="who">大三／大四</span></summary>
+    <div class="a"><span class="alabel">A：</span>因為兩個資料集的「流行度本質」不同。Amazon 有 salesRank（市場排名），是相對穩定的外部訊號，用靜態的就夠。MovieLens 沒有外部排名，只能用「累積互動次數」當代理；而 EDA 顯示電影的人氣排名波動很大（前 100 熱門片有 23.65% 的時間窗排名偏離中位數超過 50 名）——老片可能因得獎翻紅、新片上映後快速冷卻。若用「全期間總人氣」就抓不到這種時間變化，所以 MovieLens 必須用動態 $Z_i(t)$。這是「方法跟著資料特性走」的體現。</div>
+  </details>
+</section>
+
+<section id="backbone">
+  <h2>4 · 序列骨幹：把使用者歷史壓成一個向量</h2>
+  <p class="h2-en">Sequential backbone</p>
+  <p>目標：輸入一串互動，輸出一個向量 $h_t$，代表「使用者看完這串歷史後，現在的狀態」。用的工具是 <strong>Transformer</strong>（就是 GPT 那個 Transformer，但只用編碼器、且加了「因果遮罩」）。</p>
+
+  <h3>4.1 聯合 embedding：把三種資訊加起來</h3>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清：什麼是 embedding？</span>
+    <p>神經網路不能直接處理「物品編號 87」這種離散整數。我們把每個編號對應到一個可學習的向量，這張對應表就叫 <strong>embedding 表</strong>。例如物品 87 → 一個 64 維向量。這些向量在訓練中會慢慢學到「相似物品的向量也相近」。</p>
+  </div>
+  <div class="formula">$$e_k = E_i(i_k) + E_r(r_k) + E_t(\Delta t_k)$$
+  <span class="note">每次互動的三個資訊各查一張表得到向量，三者<strong>相加</strong>（不是接起來）。$E_i$＝物品表、$E_r$＝評分表、$E_t$＝時間差表，維度都是 $d$（所以能相加）。</span></div>
+  <p>為什麼用「加」不用「接」？三向量維度都 $d$，相加後還是 $d$ 維，參數量小、計算便宜，且讓三種資訊在同空間疊加（Transformer 處理位置編碼的常見做法）。</p>
+  <div class="card math">
+    <span class="card-tag">數學詳解：那 $e_k$ 之後去哪了？</span>
+    <p>把每個位置的 $e_k$ 算好之後，<strong>整串歷史</strong>就被組成一個 $L\times d$ 的矩陣（$L$＝序列長度，Amazon 設 50、MovieLens 設 200）：</p>
+    <div class="formula">$$X = \big[\,e_1;\ e_2;\ \dots;\ e_L\,\big]\;\in\;\mathbb{R}^{L\times d}$$</div>
+    <p>$X$ 是 Transformer 編碼器的真正輸入。在每一層 self-attention 裡，$X$ 會被<strong>三個不同的線性投影</strong>分別變成 Query／Key／Value 矩陣：</p>
+    <div class="formula">$$Q = XW_Q,\qquad K = XW_K,\qquad V = XW_V \quad\in\mathbb{R}^{L\times d}$$
+    <span class="note">$W_Q,W_K,W_V$ 都是可學習的 $d\times d$ 矩陣（多頭時再切成幾份）。$Q$ 像「我要問什麼」、$K$ 像「我能回答什麼」、$V$ 像「我實際攜帶的資訊」。同一個 $X$ 被「拷貝」成這三種角色，這就是 self-attention 的「self」由來。</span></div>
+    <p>注意力分數矩陣 $S$ 是「問題」對「鑰匙」的縮放內積，這個矩陣會直接決定下一節的因果遮罩要套在哪裡：</p>
+    <div class="formula">$$S = \frac{QK^\top}{\sqrt{d}}\;\in\;\mathbb{R}^{L\times L}$$
+    <span class="note">$S_{ij}$ ＝ 第 $i$ 個位置「問」第 $j$ 個位置「答」的契合度。除以 $\sqrt{d}$ 是縮放，避免維度太大時 softmax 過度集中。下一節的因果遮罩 $M_{ij}$ 就是加在這個 $S_{ij}$ 上。</span></div>
+  </div>
+
+  <h3>4.2 因果遮罩 Transformer：只能看過去、不能偷看未來</h3>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清：注意力機制一句話版</span>
+    <p>Transformer 的核心是「注意力」：算每個位置時，它會「看」序列裡其他位置、按相關性加權彙整資訊。問題是——預測「下一個物品」時，<strong>絕對不能讓模型看到未來的位置</strong>（否則就是考試偷看答案）。</p>
+  </div>
+  <div class="card math">
+    <span class="card-tag">數學詳解：因果遮罩 $M$ 怎麼動手腳？</span>
+    <p>承上節，注意力分數矩陣是 $S=QK^\top/\sqrt{d}$。因果遮罩 $M$ 是一個和 $S$ 同形的 $L\times L$ 矩陣，直接加在 $S$ 上：</p>
+    <div class="formula">$$M_{ij}=\begin{cases}0 & j\le i\ (\text{可以看})\\ -\infty & j>i\ (\text{未來，封鎖})\end{cases},\qquad \tilde{S}=S+M$$
+    <span class="note">$\tilde S_{ij}$ ＝ 加遮罩後的分數。對下三角（包含對角）位置 $\tilde S_{ij}=S_{ij}$ 不受影響；對上三角的「未來位置」$\tilde S_{ij}=-\infty$。</span></div>
+    <p><strong>$-\infty$ 為什麼會讓注意力權重變成 0？</strong>因為 softmax 的計算是先取指數、再歸一化。對第 $i$ 列做 softmax：</p>
+    <div class="formula">$$A_{ij}=\mathrm{softmax}\!\left(\tilde S_{i,:}\right)_j=\frac{\exp(\tilde S_{ij})}{\sum_{k=1}^{L}\exp(\tilde S_{ik})}$$</div>
+    <p>當 $j>i$（未來位置）時 $\tilde S_{ij}=-\infty$，而 $\exp(-\infty)=e^{-\infty}=0$。所以分子是 $0$、分母只剩過去位置的指數加總——<strong>未來位置的注意力權重 $A_{ij}$ 嚴格等於 0</strong>。第 $i$ 個位置因此「物理上不可能」看到任何 $j>i$ 的資訊。這個技巧（用 $-\infty$ + softmax 來實作硬性遮罩）在整個系統反覆出現：PAD 遮罩、選擇損失排除 PAD、判別器忽略 PAD 都靠這招。</p>
+    <p>有了權重 $A\in\mathbb{R}^{L\times L}$，這一層的輸出就是對 $V$ 的<strong>加權求和</strong>：</p>
+    <div class="formula">$$\mathrm{Attn}(X)=AV\;\in\;\mathbb{R}^{L\times d}$$
+    <span class="note">第 $i$ 列的輸出 $=\sum_{j\le i} A_{ij}V_j$，只彙整「現在與過去」的資訊。經過殘差、LayerNorm、前饋層後送入下一個 Transformer 層（CEINN 堆 2 層）。</span></div>
+    <p>最後一層的輸出仍是 $L\times d$ 的矩陣。要把整串歷史壓成單一向量，<strong>動態定位</strong>每個樣本「最後一個非 PAD 位置」$t^\star$，取該列作為使用者狀態向量：</p>
+    <div class="formula">$$h_t \;=\; \big[\,\mathrm{LastLayer}(X)\,\big]_{t^\star,:}\;\in\;\mathbb{R}^{d}$$
+    <span class="note">因為這個位置「看過了」前面所有合法歷史（單向注意力的最末端），它就是當下狀態最濃縮的表徵。下游所有預測（價值 $V$、判別器、IPS）都從這個 $h_t$ 出發。</span></div>
+  </div>
+  <div class="card warn">
+    <span class="card-tag">△ 工程嚴謹度</span>
+    <p>論文有個單元測試專門驗證因果性——「改掉序列後半段的輸入，前半段的輸出必須<em>一個位元都不變</em>」。若變了，代表未來資訊洩漏到過去了。這種測試保證了「不偷看未來」不只是口號。</p>
+  </div>
+
+  <h3>4.3 權重綁定：一張物品表，三處共用</h3>
+  <p>物品 embedding 表只建立一次，骨幹、價值頭（§6.2）、敏感度網路（§6.2）<strong>全部共用同一份</strong>（傳參考、不複製）。因為 $h_t$ 是從這些向量「攪拌」出來的，所以 $h_t$ 天生和物品向量活在同一座標系。這是 §6.2「恆等初始化」能 work 的前提。</p>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>這個骨幹跟 SASRec（你比較的對象之一）有什麼不同？<span class="who">大四／教授</span></summary>
+    <div class="a"><span class="alabel">A：</span>骨幹本身和 SASRec 非常接近（都是因果遮罩 Transformer + 學習式位置編碼 + 綁定輸出）。<strong>差別不在骨幹，而在骨幹之外</strong>：SASRec 直接拿 $h_t$ 和物品向量做內積當分數；CEINN 則把 $h_t$ 同時送進「去混淆」和「經濟效用」兩條路，最終分數是「修正偏差後、權衡價值與成本的效用」。換句話說，CEINN 可以視為「SASRec 骨幹 + 因果去偏 + 經濟效用頭」。這也是為什麼 SASRec 是最關鍵的比較對手。</div>
+  </details>
+</section>
+
+
+<section id="deconfound">
+  <h2>5 · 因果去混淆：對付「流行度偏差」</h2>
+  <p class="h2-en">Causal deconfounding — the "C" in CEINN</p>
+  <p>回顧第 1 章：觀測到的互動 ＝ 曝光機率 × 真實偏好，而熱門物品天生更容易曝光。這章用兩招對付它：<strong>IPS（重新加權）</strong> 和 <strong>GRL（趕走流行度資訊）</strong>。這是整篇最需要背景知識的部分，我會放慢腳步。</p>
+
+  <h3>5.0 先估「每個物品被曝光的機率」：傾向估計器</h3>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清：傾向分數（propensity score）</span>
+    <p>在因果推論裡，傾向分數是「一個樣本『接受處理』的機率」。在我們的場景，「處理」＝被曝光。所以傾向分數 $p_i$＝物品 $i$ 被曝光的機率。熱門物品 $p_i$ 大、冷門物品 $p_i$ 小。</p>
+  </div>
+  <div class="formula">$$p_i = \sigma\big(\mathrm{MLP}(E_Z(Z_i))\big)$$
+  <span class="note">輸入只有物品的流行度桶 $Z_i$，經小 embedding 後過一個兩層 MLP，再用 sigmoid $\sigma$ 壓到 $(0,1)$ 當機率。注意輸入只有流行度，所以 $p_i$ 是「物品屬性」，跟哪個使用者無關。</span></div>
+  <div class="card math">
+    <span class="card-tag">數學詳解：$E_Z$ 和 $Z_i$ 是哪裡來的？</span>
+    <p>很容易誤解「$E_Z$ 是無中生有的東西」。其實 $E_Z$ 跟 §4.1 的 $E_i, E_r, E_t$ 完全一樣，<strong>就是另一張可學習的 embedding 表</strong>，只不過它的字典大小是「流行度桶數 $K$」（兩個資料集都設 10）。形式上：</p>
+    <div class="formula">$$E_Z:\ \{0,1,\dots,K-1\}\to\mathbb{R}^{d_Z},\qquad d_Z=16$$
+    <span class="note">$d_Z$ 來自 yaml 的 <span class="mono">propensity_z_emb_dim: 16</span>。輸入一個整數桶編號，查表得到一個 16 維向量，再餵進 64 維隱層的 MLP（<span class="mono">propensity_hidden: 64</span>）。</span></div>
+    <p>真正關鍵的是「<strong>$Z_i$ 這個桶編號要怎麼算出來</strong>」——兩個資料集走兩條完全不同的前處理通路，這正是 §3.3 的分流產物：</p>
+    <ul>
+      <li><strong>Amazon Beauty（靜態 $Z$）：</strong>從原始 metadata 取出每個商品的市場排名 salesRank，取對數 $\log_{10}(\text{salesRank}+1)$ 後做 10 等頻分位分桶，每個商品因此分到一個固定的 $Z_i\in\{0,\dots,9\}$。EDA 中 salesRank 覆蓋率 98%，剩餘 1.8% 缺值直接填中位桶（bin 5）。</li>
+      <li><strong>MovieLens 10M（動態 $Z$）：</strong>沒有外部排名，所以對每個訓練集互動 $(u,i,t)$ 計算 $Z_i(t)=|\{k:i_k=i,\ t_k \le t,\ \text{訓練集}\}|$（§3.3 的累積互動次數），再對所有 $\log_{10}(Z_i(t)+1)$ 做 10 等頻分桶。同一個物品在不同時間點會落到不同桶。</li>
+    </ul>
+    <p><strong>注意：</strong>傾向估計器和 GRL 判別器需要「每物一個固定 $Z$」當訓練標籤，所以 MovieLens 在這裡會把該物品所有出現位置的 $Z_i(t)$ 取中位數當代表——這是 §10 限制 2 提到的「動態退化為靜態」的有損壓縮處。</p>
+  </div>
+
+  <h3 id="ips">5.1 IPS（逆傾向加權）：給冷門物品「補償」</h3>
+  <div class="card analogy">
+    <span class="card-tag">直覺類比：重要性抽樣</span>
+    <p>假設你想知道全校學生平均身高，但抽樣方法偏心——籃球隊員被抽中的機率是別人的 10 倍。直接平均會<strong>高估</strong>身高。怎麼修正？<em>把每個被抽中的樣本，除以它被抽中的機率</em>：被抽中機率高的（籃球隊員）權重壓低，機率低的權重抬高。加權平均就能還原真實平均。這就是「逆機率加權」。</p>
+  </div>
+  <p>套到推薦：冷門物品曝光機率 $p_i$ 低，所以一旦它真的出現，就給它高權重 $1/p_i$ 來補償平常被埋沒。數學上這保證<strong>無偏估計</strong>：</p>
+  <div class="card math">
+    <span class="card-tag">數學詳解</span>
+    <div class="formula">$$\mathbb{E}\Big[\frac{E_{ui}}{p_i}\,\ell(u,i)\Big]=\mathbb{E}\big[\ell(u,i)\big]$$
+    <span class="note">$\ell(u,i)$＝某個損失（如預測 $i$ 的 cross-entropy）；$E_{ui}$＝曝光指標；$\frac{E_{ui}}{p_i}$＝用曝光機率倒數加權。左邊（觀測到、加權後的損失）期望 ＝ 右邊（沒有曝光偏差時的理想損失）期望。</span></div>
+    <p>白話：雖然只看得到「被曝光的」互動，但只要每筆都除以曝光機率，平均起來就和「沒有曝光偏差時」一樣。這條等式就是 IPS 的理論靠山。</p>
+  </div>
+  <div class="card warn">
+    <span class="card-tag">△ IPS 的大麻煩：權重會爆炸</span>
+    <p>若某超冷門物品 $p_i$ 小到 $0.00014$，則 $1/p_i\approx 7000$！這一筆權重是別人的 7000 倍，會主宰整個訓練、梯度劇烈震盪。EDA 量到 MovieLens 的 $\max(1/p_i)\approx 6973$，方差是 Amazon（$\approx 86$）的<strong>約 6500 倍</strong>。所以必須「降低變異數」。</p>
+  </div>
+  <p>論文提供三種降變異數策略：</p>
+  <div class="card math">
+    <span class="card-tag">數學詳解：三種變異數縮減</span>
+    <p><strong>① 截斷（clipped）：</strong>設上限 $\tau$，$w_i=\min(1/p_i,\ \tau)$。權重最多到 $\tau$（如 30 或 100），再大就砍平。代價是引入一點偏差，換來穩定。</p>
+    <p><strong>② 自平滑（SNIPS）：</strong></p>
+    <div class="formula">$$w_i=\frac{1/p_i}{\sum_{j\in\text{batch}} 1/p_j}\cdot N_{\text{valid}}$$
+    <span class="note">不看絕對權重、只看「相對權重」（佔整批的比例），單一極端值的破壞力被稀釋。乘上有效樣本數 $N_{\text{valid}}$ 把平均尺度拉回 1（否則歸一化後權重變很小、被其他損失淹沒）。這是統計學的「比值估計」。</span></div>
+    <p><strong>③ 截斷 + 自平滑：</strong>先砍上限、再歸一化（MovieLens 預設）。因為 MovieLens 極端值太誇張（7000），就算做 SNIPS，那個 7000 還是主宰分母，所以先砍到 100、再歸一化，雙重保險。</p>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>資料集</th><th>用哪種</th><th>上限 τ</th><th>為什麼</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">Amazon</td><td>純截斷</td><td>30</td><td>極端值才 86，砍一下就夠</td></tr>
+      <tr><td class="row-label">MovieLens</td><td>截斷+自平滑</td><td>100</td><td>極端值 6973，需雙重防護</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 id="grl">5.2 GRL（梯度反轉層）：強迫模型「忘記」流行度</h3>
+  <div class="card analogy">
+    <span class="card-tag">直覺類比：小偷 vs 保鏢</span>
+    <p>這是全篇最精巧、最反直覺的一招。想像兩個人玩對抗遊戲：<br>
+    <strong>小偷（判別器 D）</strong>：拿到使用者狀態向量 $h_t$，努力猜「這對應哪個流行度等級」。<br>
+    <strong>保鏢（骨幹）</strong>：努力讓 $h_t$ 裡<em>完全沒有</em>流行度的線索，好讓小偷猜不出來。<br>
+    如果保鏢贏了（小偷只能瞎猜、命中率等於亂猜），就代表 $h_t$ <strong>已經不含流行度資訊</strong>了——這就是我們要的「去混淆」。</p>
+  </div>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清：為什麼要「忘記」流行度？IPS 不夠嗎？</span>
+    <p>IPS 修正的是「損失的權重」，但模型的<em>內部表徵</em> $h_t$ 仍可能偷偷編碼了流行度（例如用某幾維專門記「這是不是熱門片」）。只要 $h_t$ 還含流行度，下游打分就可能再次被流行度帶偏。GRL 是從<strong>表徵層</strong>直接動手，確保 $h_t$ 本身就乾淨。兩招一個管「損失加權」、一個管「表徵純度」，互補。</p>
+  </div>
+  <div class="card math">
+    <span class="card-tag">數學詳解：minimax 與梯度反轉</span>
+    <p>用數學寫，這是一個 <strong>minimax（極小化-極大化）賽局</strong>：</p>
+    <div class="formula">$$\min_{\theta_f,\theta_y}\ \max_{\theta_d}\quad \mathcal{L}_{\text{task}}-\lambda_{\text{adv}}\,\mathcal{L}_{\text{adv}}$$
+    <span class="note">$\theta_f$＝骨幹（保鏢）、$\theta_d$＝判別器（小偷）、$\theta_y$＝主任務頭。$\mathcal{L}_{\text{adv}}$＝小偷猜流行度的損失。小偷想最小化它（猜準）；保鏢想最大化它（讓小偷猜不準）。</span></div>
+    <p>minimax 通常要「兩步交替訓練」（先固定一方訓練另一方，再反過來），很麻煩。<strong>GRL 的天才之處是把它變成一次反向傳播搞定：</strong></p>
+    <div class="formula">$$\text{前向：}\ \text{GRL}_\alpha(x)=x \qquad\qquad \text{反向：}\ \frac{\partial\,\text{GRL}_\alpha(x)}{\partial x}=-\alpha\, I$$</div>
+    <ul class="vardef">
+      <li><strong>前向傳播時</strong>：GRL 什麼都不做，輸入＝輸出（恆等映射）。所以判別器照常拿到 $h_t$、照常學習。</li>
+      <li><strong>反向傳播時</strong>：GRL 把流回 $h_t$ 的梯度<strong>乘以 $-\alpha$</strong>（反號 + 縮放）。</li>
+    </ul>
+    <p><strong>為什麼「反號」就達成對抗？</strong>梯度下降是「往讓損失變小的方向走」。判別器的梯度本來指向「讓 $h_t$ 更容易被猜中流行度」。GRL 把它反號後，骨幹收到的訊號變成「往讓 $h_t$ <em>更難</em>被猜中流行度的方向走」。於是骨幹自動學會抹掉流行度資訊，<strong>而且這一切在同一次反向傳播裡完成</strong>，不用交替訓練。這就是 Ganin &amp; Lempitsky (2015) 的 DANN 方法。</p>
+  </div>
+
+  <svg class="diagram" viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" font-family="serif">
+    <defs>
+      <marker id="ah2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#6fa07e"/></marker>
+      <marker id="ah3" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#c1666a"/></marker>
+    </defs>
+    <rect x="30" y="100" width="130" height="50" rx="9" fill="#b68282" stroke="#9c6b6b"/>
+    <text x="95" y="122" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">骨幹（保鏢）</text>
+    <text x="95" y="140" text-anchor="middle" font-size="12" fill="#fff5f5">產生 h_t</text>
+    <rect x="290" y="100" width="120" height="50" rx="9" fill="#f3f0f7" stroke="#8674a8"/>
+    <text x="350" y="122" text-anchor="middle" font-size="13" fill="#8674a8" font-weight="bold">GRL</text>
+    <text x="350" y="140" text-anchor="middle" font-size="11" fill="#6d5a5a">前向恆等／反向 ×(−α)</text>
+    <rect x="540" y="100" width="130" height="50" rx="9" fill="#fff6ef" stroke="#e9a368"/>
+    <text x="605" y="122" text-anchor="middle" font-size="13" fill="#9c4f4f" font-weight="bold">判別器（小偷）</text>
+    <text x="605" y="140" text-anchor="middle" font-size="11" fill="#6d5a5a">猜流行度 Z</text>
+    <!-- forward arrows green -->
+    <line x1="160" y1="118" x2="288" y2="118" stroke="#6fa07e" stroke-width="2.5" marker-end="url(#ah2)"/>
+    <line x1="410" y1="118" x2="538" y2="118" stroke="#6fa07e" stroke-width="2.5" marker-end="url(#ah2)"/>
+    <text x="350" y="78" text-anchor="middle" font-size="12" fill="#3e7a55" font-weight="bold">前向（綠）：h_t 正常傳遞，小偷照常猜</text>
+    <!-- backward arrows red -->
+    <line x1="538" y1="134" x2="412" y2="134" stroke="#c1666a" stroke-width="2.5" marker-end="url(#ah3)" stroke-dasharray="5,4"/>
+    <line x1="288" y1="134" x2="162" y2="134" stroke="#c1666a" stroke-width="2.5" marker-end="url(#ah3)" stroke-dasharray="5,4"/>
+    <text x="350" y="178" text-anchor="middle" font-size="12" fill="#c1666a" font-weight="bold">反向（紅虛線）：梯度經 GRL 反號 → 骨幹學「抹掉流行度」</text>
+    <text x="350" y="208" text-anchor="middle" font-size="12.5" fill="#9c4f4f">最終均衡：小偷只能瞎猜（AUC → 1/K）＝ h_t 不含流行度</text>
+  </svg>
+
+  <div class="card math">
+    <span class="card-tag">數學詳解：α 暖身排程</span>
+    <div class="formula">$$\alpha(p)=\frac{2}{1+e^{-10p}}-1$$
+    <span class="note">$p$ 從 0 到 1 代表訓練進度。初期 $p\approx0$、$\alpha\approx0$（先別對抗，讓模型先學會基本推薦）；後期 $p\to1$、$\alpha\to1$（對抗火力全開）。「先暖身再加壓」避免一開始就對抗導致訓練崩潰。</span></div>
+  </div>
+  <div class="card warn">
+    <span class="card-tag">△ 一個我們踩過的坑</span>
+    <p>原本 $p=\text{當前 epoch}/\text{最大 epoch}$。但最大 epoch 設了 300、實際 30 個 epoch 就早停了，導致 $p$ 永遠 $\le 0.1$、$\alpha$ 永遠 $\le 0.46$——<strong>GRL 等於整場沒開過！</strong>修正方法是讓 $p=\text{當前 epoch}/\text{暖身 epoch}$（暖身設 20），把排程和「最大 epoch」脫鉤，這樣對抗火力能在實際的 30 epoch 內真正開到滿。這提醒我們：超參數之間的隱性耦合，可能讓一個模組「形同虛設」而不報錯。</p>
+  </div>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>你怎麼「證明」GRL 真的讓模型忘了流行度，而不是嘴上說說？<span class="who">教授／審稿</span></summary>
+    <div class="a"><span class="alabel">A：</span>有個我們海報展還沒做到的進度：一個專門的驗證實驗叫 <strong>Confounding AUC</strong>。做法：訓練完後，<em>另外</em>訓練一個全新的邏輯迴歸分類器，試著從凍結的 $h_t$ 重新猜出流行度桶。如果連這個專門訓練的分類器都猜不準（AUC 接近隨機基線 $1/K$），就證明 $h_t$ 裡真的沒流行度資訊了；若它猜得很準（AUC 接近 1），代表去混淆失敗。這是一個獨立於主任務的客觀探針，比「我相信它有效」可信得多。</div>
+  </details>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>GRL 把流行度完全抹掉，會不會反而傷害準確率？流行度本身也是有用訊號啊。<span class="who">大四／教授</span></summary>
+    <div class="a"><span class="alabel">A：</span>這是個很好的張力點，答案是「適度，不是趕盡殺絕」。第一，$\alpha$ 暖身排程讓對抗強度逐漸加大，而非一開始就火力全開，模型先學會基本推薦再去偏。第二，$\lambda_{\text{adv}}$ 這個權重控制對抗損失在總損失裡的份量（設 0.1），是「去偏」和「準確」之間的旋鈕。第三，也是最有說服力的——實驗結果顯示在<strong>最終測試集</strong>上 CEINN 反而超越了不去偏的 SASRec（見第 8 章），代表「適度去偏」帶來的泛化好處，超過了「捨棄部分流行度捷徑」的代價。</div>
+  </details>
+</section>
+
+
+<section id="economics">
+  <h2>6 · 經濟效用模組：把「為什麼選它」拆成「想要 vs 阻力」</h2>
+  <p class="h2-en">Economics-informed utility — the "E" in CEINN</p>
+  <p>這章是「Economics-Informed」的核心。前面的骨幹和去混淆其實別的論文也有類似做法；CEINN 真正的特色，是把經濟學的<strong>消費者選擇理論</strong>搬進推薦模型。</p>
+
+  <h3 id="utility">6.1 背景：隨機效用理論與「離散選擇模型」</h3>
+  <div class="card analogy">
+    <span class="card-tag">直覺類比</span>
+    <p>經濟學家假設：人在一堆選項中，會選「<strong>效用（utility）最高</strong>」的那個。效用＝你從這個選擇得到的「好處」。但人不完全理性、也有觀測不到的因素（心情、當天廣告……），所以實際效用 ＝「可觀測部分」＋「隨機誤差」。</p>
+  </div>
+  <div class="formula">$$\tilde{U}(u,i,t)=U(u,i,t)+\epsilon_i$$
+  <span class="note">$U$＝可建模的效用（我們等下會設計它）；$\epsilon_i$＝觀測不到的隨機因素。</span></div>
+  <div class="card math">
+    <span class="card-tag">數學詳解：為什麼 softmax 就是「選擇模型」</span>
+    <p>有個神奇的數學結果（McFadden 1974，諾貝爾經濟學獎）：如果假設那個隨機誤差 $\epsilon_i$ 服從一種叫 <strong>Gumbel 分布</strong>的東西，那麼「使用者選擇物品 $i$ 的機率」剛好會長成 <strong>softmax</strong> 的樣子：</p>
+    <div class="formula">$$P(\text{選 }i)=\frac{\exp\big(U(u,i,t)\big)}{\sum_{j\in\mathcal{C}}\exp\big(U(u,j,t)\big)}$$
+    <span class="note">分子＝物品 $i$ 的效用取指數；分母＝所有候選 $\mathcal{C}$ 的效用指數總和。整體就是 softmax。</span></div>
+    <p><strong>這為什麼重要？</strong>推薦模型本來就用 softmax 打分，大家習以為常。但 CEINN 說：<em>這個 softmax 不只是數學技巧，它就是經濟學的「離散選擇模型」</em>。於是我們可以理直氣壯地把 softmax 裡的「分數」設計成有經濟意義的效用 $U=V-\lambda_u C$，而不只是「使用者向量和物品向量的內積相似度」。這就是「economics-informed」這個名字的由來。</p>
+  </div>
+
+  <h3 id="vlc">6.2 效用的三個零件：價值 V、成本 C、敏感度 λ</h3>
+  <div class="formula" style="font-size:22px;">$$U(u,i,t)=\underbrace{V(u,i,t)}_{\text{想要的程度}}-\underbrace{\lambda_u}_{\substack{\text{個人}\\\text{敏感度}}}\cdot\underbrace{C(i,t)}_{\text{選它的成本}}$$</div>
+
+  <div class="card concept">
+    <span class="card-tag">觀念釐清：流行度 $Z$ 和 價格／類別／品牌，是不是在做重複的事？</span>
+    <p>一個很常見的疑問——既然 §5 已經有 salesRank 做出來的流行度 $Z$ 了，為什麼前處理還要花力氣留下價格、類別、品牌？它們不都是物品的 metadata 嗎？答案是：<strong>它們是同一張資料表中切出來的兩種訊號，在模型裡走的是<em>完全不同的兩條通路</em>，物理意義也截然不同。</strong></p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>特徵</th><th>角色</th><th>進入哪條通路</th><th>解決什麼問題</th></tr></thead>
+      <tbody>
+        <tr><td class="row-label">流行度 $Z$<br>（salesRank 或動態 count）</td><td>因果推論的<strong>混淆變數</strong></td><td>傾向估計器（§5.0）→ IPS 權重<br>判別器（§5.2）→ GRL 對抗</td><td>統計學的<em>觀測偏差</em>：把「曝光機率」從損失與表徵中剝離</td></tr>
+        <tr><td class="row-label">價格、類別、品牌</td><td>經濟選擇理論的<strong>顯式成本</strong></td><td>成本函數 $C(i,t)$（§6.2 ②）→ 效用 $U$</td><td>經濟學的<em>理性決策摩擦</em>：使用者選它要付出多少代價</td></tr>
+      </tbody>
+    </table></div>
+    <p>三個關鍵理由說明為什麼這兩條通路不會打架、也不能合併：</p>
+    <ul>
+      <li><strong>(1) 統計上正交。</strong>EDA 量到 Amazon 上「價格」和「流行度」的相關係數僅 $-0.04$，幾乎獨立。「熱門」不等於「便宜」也不等於「貴」。所以把 $Z$ 餵給去偏、把價格餵給成本，兩條通路的訊號不會打架，係數估計能穩定收斂。</li>
+      <li><strong>(2) 提供 $Z$ 無法提供的微觀經濟細節——交互作用。</strong>成本函數有「價格 × 類別」交互項 $\alpha_5\big(\log\text{price}\times\phi\big)$：同樣 30 美元對精華液算便宜、對指甲油算高檔貨。這種「對誰來說貴」的細節，salesRank 完全無法表達。</li>
+      <li><strong>(3) 決策摩擦力的不可替代性。</strong>一個商品就算再熱門（$Z$ 很高），如果它超出預算（價格高）或品類使用者不熟（品牌生疏），使用者依然不會買。模型必須要能算出「選它的代價」，而這個代價的訊號來自價格、品牌，<em>不</em>來自流行度。</li>
+    </ul>
+    <p>細看 Amazon 的成本公式 $C=\alpha_1\log\text{price}+\alpha_2\phi+\alpha_3\psi+\alpha_4\eta(Z)+\alpha_5(\log\text{price}\times\phi)$ 會發現 $Z$ 也以 $\eta(Z)$ 出現在成本裡——這是讓模型可以把「太熱門 = 大家都搶 = 心理上猶豫」當成一種輕度阻力，但這只是 $Z$ 的<em>次要角色</em>；它的主要工作仍是去偏。</p>
+  </div>
+
+  <h4>① 主觀價值 V：使用者有多想要這個物品</h4>
+  <div class="card math">
+    <span class="card-tag">數學詳解</span>
+    <div class="formula">$$V(u,i,t)=h_t^\top\, W_V\, E_i(i)$$
+    <span class="note">$h_t$＝使用者狀態向量；$E_i(i)$＝物品 $i$ 的向量；$W_V$＝可學習的 $d\times d$ 矩陣。$h_t^\top W_V E_i$ 叫「雙線性形式」，可理解成「在 $W_V$ 定義的度量下，使用者狀態和物品的相似度」，算出來是一個分數。</span></div>
+  </div>
+  <div class="card warn">
+    <span class="card-tag">△ 一個微妙的初始化決策：把 W_V 設成單位矩陣 I</span>
+    <p>若 $W_V=I$（單位矩陣），$h_t^\top W_V E_i$ 退化成單純內積 $h_t^\top E_i$——就和 SASRec 一樣。<br>
+    若 $W_V$ 用隨機初始化，訓練初期它像個「隨機旋轉」，會把本來已對齊的 $h_t$ 和 $E_i$ 扭到不同方向，模型得先花好幾個 epoch「學會把旋轉轉回來」，純屬浪費；在負抽樣（MovieLens）下梯度又稀疏，可能永遠轉不回。<br>
+    <strong>所以：初始化成 $I$</strong>，讓模型「一開始就是個正常的內積模型」，之後 $W_V$ 只在「資料真的需要」時才慢慢偏離 $I$。收斂後可看 $\|W_V-I\|$ 多大，判斷「雙線性的彈性到底有沒有被用到」。</p>
+  </div>
+
+  <h4>② 成本 C：選這個物品要付出多少「代價」</h4>
+  <p>成本依資料集不同有兩種形式（但對外介面一樣，主模型不用管細節）：</p>
+  <div class="card math">
+    <span class="card-tag">數學詳解</span>
+    <p><strong>(A) Amazon 顯式經濟成本</strong>（真的有價格）：</p>
+    <div class="formula">$$C(i,t)=\alpha_1\log(\text{price})+\alpha_2\phi(\text{cat})+\alpha_3\psi(\text{brand})+\alpha_4\eta(Z)+\alpha_5\big(\log\text{price}\times\phi\big)$$
+    <span class="note">前四項：價格、類別、品牌、流行度各自的成本傾向；第五項 $\alpha_5$＝<strong>價格 × 類別交互項</strong>（呼應 §3.3：同價格在不同類別感受不同）。五個 $\alpha$ 是可學習純量，初始化成小正值但<em>不限正負</em>——資料若顯示某項該負就讓它負。</span></div>
+    <p><strong>(B) MovieLens 隱式行為摩擦</strong>（沒有價格，用心理摩擦）：</p>
+    <div class="formula">$$C(i,t)=\beta_1\,\text{GenreRed}+\beta_2\,\text{RecencyPress}+\beta_3\,\text{PopPress}$$
+    <span class="note">$\beta_1$＝類型重複度（看膩了）、$\beta_2$＝時近壓力、$\beta_3$＝流行度壓力。三係數初始化成小正值 0.01，並監控 $\beta_1$ 學成什麼樣（見 §3.3 的科學態度說明）。</span></div>
+  </div>
+
+  <h4>③ 使用者敏感度 λ：每個人對「貴」的在意程度不同</h4>
+  <div class="card analogy">
+    <span class="card-tag">直覺類比</span>
+    <p>同樣 100 美元，學生覺得貴、富翁無所謂。所以「成本」要乘上一個「個人化的敏感度」$\lambda_u\in(0,1)$。</p>
+  </div>
+  <div class="card math">
+    <span class="card-tag">數學詳解</span>
+    <div class="formula">$$z_u=\frac{1}{|\{k:i_k\neq 0\}|}\sum_{k:i_k\neq 0}E_i(i_k),\qquad \lambda_u=\sigma(w^\top z_u)$$
+    <span class="note">第一步 $z_u$：把使用者歷史看過的物品向量<strong>取平均</strong>（mean pooling），得到「使用者畫像」（分母排除 PAD）。第二步：經線性投影後 sigmoid 壓到 $(0,1)$，得到敏感度。沒歷史的新使用者 $z_u=\mathbf{0}$、$\lambda_u=\sigma(0)=0.5$（中性預設）。</span></div>
+  </div>
+
+  <h3>6.3 一個現實的工程問題：成本一開始幾乎沒作用</h3>
+  <div class="card warn">
+    <span class="card-tag">△ 尺度失衡與修正</span>
+    <p>訓練剛開始時，價值 $V$ 的數值大約 $O(\sqrt{d})\approx 8$，但成本 $C$ 只有 $O(0.1)$（因為 $\alpha,\beta$ 初始化得很小）。也就是 $V$ 比 $\lambda_u C$ 大了約 <strong>80 倍</strong>——softmax 幾乎只看 $V$，成本根本沒影響力，而成本係數要「長大」到能起作用又超級慢。<br>
+    <strong>解法（自動成本縮放）：</strong>自動把 $C$ 重新縮放，讓 $\lambda_u C$ 的數值範圍和 $V$ 差不多大。關鍵技巧是這個縮放倍率<em>從計算圖中「分離（detach）」</em>——它只影響「前向計算的數值大小」、<strong>不影響梯度的方向</strong>。所以梯度照常正確地流進 $V,\lambda_u,C$，但成本從第 1 個 epoch 就「看得見地」起作用了。</p>
+  </div>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>「效用 = 價值 − 成本」聽起來很直觀，但這比 SASRec 多算的東西，真的有貢獻嗎？會不會只是把模型變複雜？<span class="who">大四／教授</span></summary>
+    <div class="a"><span class="alabel">A：</span>這正是消融實驗（ablation study）要回答的。研究設計了一系列開關：拿掉經濟模組（退成純內積，等於 SASRec 風格）、只拿掉成本項、固定 $\lambda_u$ 不個人化……逐一比較分數掉多少。此外，成本函數的係數（$\alpha,\beta$）本身具<strong>可解釋性</strong>——例如可以看「價格的係數 $\alpha_1$ 是否顯著為正」「哪個類別的成本傾向最高」，這是純內積模型給不了的。所以經濟模組的價值有二：可能的準確率提升 + 可解釋的經濟結構。</div>
+  </details>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>把 softmax 解釋成「離散選擇模型」是不是有點牽強？反正大家都用 softmax。<span class="who">大三／大四</span></summary>
+    <div class="a"><span class="alabel">A：</span>不牽強，而且這正是 CEINN 的核心洞見。重點不在「用 softmax」，而在「<strong>softmax 裡放什麼當分數</strong>」。一般模型放的是「相似度」，沒有結構；CEINN 放的是有經濟結構的效用 $V-\lambda_u C$。McFadden 的理論保證：當你把分數定義成效用、且假設隨機誤差服從 Gumbel 分布時，softmax 機率<em>正好</em>等於「理性個體選擇最高效用選項」的機率。所以 CEINN 不是硬套 softmax，而是反過來——先有「人會選效用最高的」這個經濟假設，數學推導自然導出 softmax 形式。這讓模型的每個零件都有經濟學意義可以詮釋。</div>
+  </details>
+</section>
+
+
+<section id="loss">
+  <h2>7 · 聯合損失與訓練</h2>
+  <p class="h2-en">Joint objective &amp; training</p>
+
+  <h3>7.1 四個基本損失各扮演什麼角色</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>損失</th><th>一句話角色</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">$L_{\text{seq}}$</td><td>最普通的「預測下一個物品」cross-entropy（沒做任何去偏，當對照組）</td></tr>
+      <tr><td class="row-label">$L_{\text{IPS}}$</td><td>加了 IPS 權重的版本（修正曝光偏差，§5.1）</td></tr>
+      <tr><td class="row-label">$L_{\text{adv}}$</td><td>對抗損失（判別器猜流行度，搭配 GRL，§5.2）</td></tr>
+      <tr><td class="row-label">$L_C$</td><td>效用選擇損失（softmax 選對物品的負對數似然，§6.1）</td></tr>
+    </tbody>
+  </table></div>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清：NLL 和 cross-entropy 是同一個東西嗎？</span>
+    <p>NLL＝Negative Log-Likelihood（負對數似然）。對「選對一個物品」這種單一正確答案的分類問題，cross-entropy 和 NLL 其實是同一個：$-\log P(\text{正確答案})$。$P$ 越接近 1（越確定選對），損失越接近 0。</p>
+  </div>
+
+  <h3>7.2 一個聰明的合流：把 IPS 併進選擇損失</h3>
+  <div class="card math">
+    <span class="card-tag">數學詳解</span>
+    <p>$L_{\text{IPS}}$ 和 $L_C$ 都在「監督使用者選了哪個物品」。若同時用兩個 softmax（一個對價值 $V$、一個對效用 $U$），它們會對<em>同一張物品表</em>給出方向相反的梯度，互相打架。<strong>解法：只保留一個 softmax（對效用 $U$ 的選擇損失），把 IPS 權重直接乘進去：</strong></p>
+    <div class="formula">$$L_{\text{IPS-choice}}=\frac{\sum_m w_m\cdot\big[-\log P(\text{選對 }i_m)\big]}{\sum_m 1},\qquad w_m=\text{變異數縮減}(1/p_{i_m})$$</div>
+    <p>這樣一個損失同時做了「選擇建模」+「曝光去偏」，又不會梯度打架。</p>
+  </div>
+
+  <h3>7.3 總損失</h3>
+  <div class="formula" style="font-size:21px;">$$L_{\text{total}}=L_{\text{IPS-choice}}+\lambda_{\text{adv}}\,L_{\text{adv}}+\lambda_{\text{reg}}\,\lVert\theta\rVert^2$$
+  <span class="note">第一項＝去偏的選擇損失（主任務）；第二項＝對抗去混淆，$\lambda_{\text{adv}}$（如 0.1）控制份量；第三項＝L2 正則化防過擬合。三個零件聯合優化。</span></div>
+
+  <h3>7.4 訓練流程要點</h3>
+  <div class="flow">
+    <div class="step"><span class="n">1</span><strong> 傾向預熱</strong><br>主訓練前先單獨訓練傾向估計器，學會估曝光機率。</div>
+    <div class="step"><span class="n">2</span><strong> 位移一格監督</strong><br>輸入 $[i_1..i_{n-1}]$、目標 $[i_2..i_n]$，每個位置都是一個訓練樣本。</div>
+    <div class="step"><span class="n">3</span><strong> GRL 暖身</strong><br>每 epoch 重算 $\alpha$，對抗火力逐漸加大。</div>
+    <div class="step"><span class="n">4</span><strong> 早停</strong><br>用驗證 NDCG@10 當指標，連續 15 epoch 沒進步就停。</div>
+  </div>
+  <div class="card warn">
+    <span class="card-tag">一個已知的訓練／評估落差</span>
+    <p>MovieLens 因為物品太多（1 萬個）、訓練資料太大（1000 萬筆），全算 softmax 太貴，所以訓練時每個位置只<strong>隨機抽 100 個負樣本</strong>做 softmax；但評估時卻要對<em>全部</em> 1 萬個物品排名。「訓練池子小、評估池子大」的不一致，是第 10 章會誠實討論的限制之一。</p>
+  </div>
+</section>
+
+<section id="results">
+  <h2>8 · 實驗結果：一個關於「泛化」的故事</h2>
+  <p class="h2-en">Results: a story about generalisation</p>
+  <div class="card intuition">
+    <span class="card-tag">直覺類比：為什麼要看「測試集」而不是「驗證集」</span>
+    <p>把驗證集想成「模擬考」、測試集想成「正式大考」。模型在訓練中會一直偷看模擬考成績來決定何時停（早停），所以模擬考分數可能「練過頭」、有點虛。<strong>正式大考（測試集）是模型完全沒碰過的題目，才是真正的泛化能力。</strong>CEINN 的故事正是：模擬考輸一點，正式大考卻反超——代表它沒有靠記憶硬背，而是學到了更會「舉一反三」的東西。</p>
+  </div>
+
+  <h3>8.1 驗證集 vs 測試集</h3>
+  <p>以 NDCG@10（越高越好）為例，看 CEINN 和最強基準 SASRec 的對比：</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>資料集</th><th>階段</th><th>SASRec</th><th>CEINN</th><th>誰贏</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">Amazon Beauty</td><td>驗證集</td><td>0.0704</td><td>0.0484</td><td>SASRec</td></tr>
+      <tr><td class="row-label">Amazon Beauty</td><td class="win">測試集</td><td>0.0360</td><td class="win">0.0365</td><td class="win">CEINN ✓</td></tr>
+      <tr><td class="row-label">MovieLens 10M</td><td>驗證集</td><td>0.1925</td><td>0.1536</td><td>SASRec</td></tr>
+      <tr><td class="row-label">MovieLens 10M</td><td class="win">測試集</td><td>0.1295</td><td class="win">0.1425</td><td class="win">CEINN ✓（+10%）</td></tr>
+    </tbody>
+  </table></div>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清：為什麼會「驗證輸、測試贏」？</span>
+    <p>關鍵在<strong>留一分割的時間結構</strong>：驗證集是每位使用者「倒數第二筆」、測試集是「最後一筆」。SASRec 沒去偏，傾向把驗證集的熱門模式背得很熟（模擬考高分），但這套模式到了更未來的測試集就失靈。CEINN 因為做了去偏與經濟正則化，學到的偏好更穩健，所以在真正未見過的測試集上泛化更好。<strong>這正是「去偏帶來更好泛化」最有力的證據。</strong></p>
+  </div>
+
+  <h3>8.2 測試集完整對照（六個模型）</h3>
+  <p>下表為<strong>測試集</strong>關鍵指標（粗體綠底＝該列最佳；越高越好）：</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>資料集／指標</th><th>PopRec</th><th>BPR-MF</th><th>GRU4Rec</th><th>SASRec</th><th>BERT4Rec</th><th>CEINN</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">Amazon NDCG@10</td><td>0.0055</td><td>0.0180</td><td>0.0271</td><td>0.0360</td><td>0.0202</td><td class="win">0.0365</td></tr>
+      <tr><td class="row-label">Amazon HR@10</td><td>0.0115</td><td>0.0376</td><td>0.0498</td><td class="win">0.0660</td><td>0.0389</td><td>0.0609</td></tr>
+      <tr><td class="row-label">Amazon MRR</td><td>0.0057</td><td>0.0167</td><td>0.0249</td><td>0.0323</td><td>0.0190</td><td class="win">0.0338</td></tr>
+      <tr><td class="row-label">MovieLens NDCG@10</td><td>0.0249</td><td>0.0262</td><td>0.1191</td><td>0.1295</td><td>0.1003</td><td class="win">0.1425</td></tr>
+      <tr><td class="row-label">MovieLens HR@10</td><td>0.0472</td><td>0.0496</td><td>0.2143</td><td>0.2331</td><td>0.1837</td><td class="win">0.2468</td></tr>
+      <tr><td class="row-label">MovieLens MRR</td><td>0.0244</td><td>0.0261</td><td>0.1041</td><td>0.1122</td><td>0.0879</td><td class="win">0.1249</td></tr>
+    </tbody>
+  </table></div>
+  <p>CEINN 在 6 個測試指標中拿下 5 項第一，唯一落後的 Amazon HR@10 也僅微幅輸給 SASRec。在 MovieLens 上的領先尤其明顯（NDCG@10 +10%、MRR +11%）。</p>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清：這些指標分別在量什麼？</span>
+    <ul class="vardef">
+      <li><strong>HR@K（命中率）：</strong>正確答案有沒有排進前 $K$ 名？有就 1、沒有就 0。最直覺。</li>
+      <li><strong>NDCG@K：</strong>不只看有沒有進前 $K$，還看<strong>排多前面</strong>——排第 1 名得分最高，越後面越低。比 HR 細緻。</li>
+      <li><strong>MRR（平均倒數排名）：</strong>取排名的倒數。第 1 名得 1 分、第 2 名 0.5 分、第 10 名 0.1 分。</li>
+    </ul>
+  </div>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>數字看起來都好小（0.03、0.14），這樣的模型有用嗎？<span class="who">零基礎</span></summary>
+    <div class="a"><span class="alabel">A：</span>別被絕對數值嚇到——這是「全排序」的難度造成的。模型要從<em>1 萬～1.2 萬個</em>商品裡，把那一個正確答案排到前面。NDCG@10 = 0.14 大致代表「正確答案常常落在前十名附近」，在這種大海撈針的設定下已經是很強的表現。重點是<strong>相對比較</strong>：在完全相同的評估標準下，CEINN 比其他模型更常把對的東西排到前面。就像考全國排名，重點不是「考幾分」而是「贏過多少人」。</div>
+  </details>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>BERT4Rec 是更新的模型，為什麼這裡反而輸給較舊的 SASRec？<span class="who">大四／教授</span></summary>
+    <div class="a"><span class="alabel">A：</span>這其實是推薦系統文獻裡反覆出現的現象。BERT4Rec 用「克漏字（Cloze/MLM）」雙向訓練，在某些資料集上強，但它的雙向特性和「嚴格按時間預測下一個」的留一評估協定不完全契合，且對遮罩比例等超參數敏感。在這份統一、公平的評估框架（相同的 PAD 處理、相同的全排序、相同的已見物遮罩）下，SASRec 的單向因果結構反而更貼合任務。這也凸顯了「<strong>公平的重新評估</strong>」的價值——很多模型的優劣會隨評估設定改變。</div>
+  </details>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>你只跑了一次嗎？這些差距有統計顯著性嗎？<span class="who">教授／審稿</span></summary>
+    <div class="a"><span class="alabel">A：</span>這張表呈現的是代表性<strong>單次結果</strong>。研究設計中保留了多種子（seeds [0,1,2,3,4]）的跑分規劃以估計種子變異，這是下一步要補齊的。在解讀時，像 Amazon NDCG@10（0.0365 vs 0.0360）這種極接近的差距，應視為「打平」較保守；而 MovieLens 上 +10% 的差距則明顯超出一般種子變異範圍，較有把握。我會避免對微小差距過度宣稱。</div>
+  </details>
+</section>
+
+
+<section id="baselines">
+  <h2>9 · 比較對象是誰？（基準模型）</h2>
+  <p class="h2-en">The baselines</p>
+  <p>一個方法強不強，要看它贏過誰。CEINN 對比五個經典基準，從「最笨」到「最強」排列。所有模型共用<strong>完全相同</strong>的資料格式、PAD 處理、已見物遮罩、全排序評估——確保比較公平。</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>模型</th><th>類型</th><th>一句話原理</th><th>角色</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">PopRec</td><td>非個人化</td><td>誰熱門就推誰，所有人收到一樣的</td><td>地板線（低於它代表評估壞了）</td></tr>
+      <tr><td class="row-label">BPR-MF</td><td>非序列協同過濾</td><td>矩陣分解 + 成對排序損失</td><td>經典非序列基準</td></tr>
+      <tr><td class="row-label">GRU4Rec</td><td>序列（RNN）</td><td>用 GRU 讀歷史序列預測下一個</td><td>序列模型先驅</td></tr>
+      <tr><td class="row-label">SASRec</td><td>序列（Transformer）</td><td>因果遮罩 Transformer + 內積打分</td><td><strong>最強對手</strong>（架構最接近 CEINN）</td></tr>
+      <tr><td class="row-label">BERT4Rec</td><td>序列（雙向 Transformer）</td><td>克漏字（MLM）雙向訓練</td><td>近年熱門基準</td></tr>
+    </tbody>
+  </table></div>
+  <div class="card concept">
+    <span class="card-tag">觀念釐清：為什麼一定要有 PopRec 這種「笨」模型？</span>
+    <p>PopRec 完全不個人化，是「最笨」的合理基準。它的價值是<strong>健全性檢查（sanity check）</strong>：任何號稱「個人化」的模型，如果連 PopRec 都贏不了，那這個模型八成有 bug、或評估管線壞了。它就像體溫計的「正常值刻度」，讓你知道其他數字有沒有意義。從結果看，所有序列模型都遠勝 PopRec，代表個人化確實有效、管線正常。</p>
+  </div>
+  <div class="card analogy">
+    <span class="card-tag">直覺類比：為什麼 SASRec 是「魔王」</span>
+    <p>因為 CEINN 的骨幹幾乎就是 SASRec。這代表 CEINN 和 SASRec 的差別<em>純粹來自</em>「因果去偏 + 經濟效用」這兩個附加模組。所以「CEINN vs SASRec」這場對決，本質上就是在問：<strong>「我加的這兩個模組，到底有沒有用？」</strong>——這是整篇研究最關鍵的一條對照。結果（第 8 章）顯示測試集上 CEINN 反超，答案是肯定的。</p>
+  </div>
+</section>
+
+<section id="limits">
+  <h2>10 · 限制與 Future Work</h2>
+  <p class="h2-en">limitations</p>
+  <ol>
+    <li><strong>訓練／評估的候選池不一致：</strong>MovieLens 訓練時每個位置只從 100 個候選裡做 softmax，評估卻要對全 1 萬個物品排名（yaml: <span class="mono">ml_n_negs: 100</span>）。<em>會造成什麼問題</em>：模型在訓練時只學會「贏過 100 個隨機物」，但評估的真實任務是「贏過 9999 個物」，分布大幅不對等——尤其那些「中等難度的乾擾物」在訓練時幾乎沒被抽到，模型沒練到怎麼把它們排下去，因此泛化分數可能被低估。徹底解法是改用「批次內困難負樣本（in-batch hard negatives）」，目前我們的程式已預留 <span class="mono">ml_in_batch_negs</span> 欄位但尚未接上 train.py。</li>
+    <li><strong>動態流行度被迫退化成靜態：</strong>傾向估計器和判別器需要「每物一個固定 $Z$」當訓練標籤，但 MovieLens 的 $Z_i(t)$ 本來是隨時間變的，折衷是取「該物所有出現位置 $Z_i(t)$ 的中位數」。<em>會造成什麼問題</em>：對於熱度漂移劇烈的電影（老片翻紅、新片冷卻——EDA 顯示前 100 熱門片有 23.65% 的時間窗排名偏離中位數超過 50 名），中位數會抹掉時間軌跡，使這些物的 IPS 權重在「冷期」與「熱期」用了同一個 $p_i$；對熱度穩定的物品影響不大，但對 §5.2 的「Confounding AUC」探針來說，這是估計失真的潛在來源。</li>
+    <li><strong>Recency 定義在訓練／評估期不一致：</strong>評估時對所有候選把「時近壓力」設成定值，和訓練時逐位置計算的演算法不同。<em>會造成什麼問題</em>：成本函數的係數（如 MovieLens 的 $\beta_2$）在訓練時是針對「逐位置 recency」的尺度學出來的，套到評估時的「定值 recency」就量綱錯位——可能對時間敏感的候選排序造成系統性的偏移。影響大小可由消融驗證，但兩階段語意未完全對齊本身仍是一個應該被指出的不嚴格處。</li>
+    <li><strong>多種子統計尚待補齊：</strong>目前主表為代表性<em>單次</em>結果（yaml 已規劃 <span class="mono">final_seeds: [0,1,2,3,4]</span>）。<em>會造成什麼問題</em>：極接近的差距（如 Amazon NDCG@10 的 0.0365 vs 0.0360）完全可能落在種子變異範圍內，沒有跑多種子就無法判斷這 $+0.0005$ 是真實的方法優勢還是抽籤的運氣。對 MovieLens 上 $+10\%$ 的大差距較有把握，對 Amazon 上的細微差距則應保守視為「打平」。</li>
+    <li><strong>缺乏更強的比較模型：</strong>目前最強的比較對手是 SASRec (ICDM 2018)，沒納入 2019 年以後的方法（如 BERT4Rec 之後的 $S^3$-Rec、CL4SRec、DuoRec 等對比學習序列推薦）。<em>會造成什麼問題</em>：我們可以聲稱「CEINN 在公平評估下贏過經典基準」，但不能聲稱「CEINN 是當前的 SOTA」——後者需要對更新的對比方法也做同樣公平的重新評估，這是學期內來不及完成的工作。</li>
+  </ol>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>聽起來 CEINN 比 SASRec 複雜很多，多了傾向估計、判別器、成本函數……，這值得嗎？<span class="who">大四／教授</span></summary>
+    <div class="a"><span class="alabel">A：</span>三個層面。<strong>效能上</strong>：測試集多數指標領先、且冷門物品改善明顯，泛化更好。<strong>可解釋性上</strong>：成本函數的係數（價格、類別、流行度的權重）可以直接讀出經濟意義，這是黑盒子模型無法提供的。<strong>成本上</strong>：從結果表的 epoch_time 看，CEINN 每輪約 19 秒 vs SASRec 約 10 秒，訓練成本約兩倍，推論時則可預先算好成本表、額外開銷有限。是否「值得」取決於應用是否在意去偏與可解釋性——對需要公平性、避免馬太效應的場景（如內容平台、長尾電商），這個複雜度是有回報的。</div>
+  </details>
+  <details class="qa">
+    <summary class="q"><span class="qmark">Q</span>這個方法能用在推薦以外的問題上嗎？<span class="who">一般民眾／跨領域</span></summary>
+    <div class="a"><span class="alabel">A：</span>兩個核心想法都可遷移或啟發。<strong>因果去偏</strong>（IPS + 對抗去混淆）適用於任何「觀測資料有選擇性偏差」的場景——例如醫療（哪些病人被做了某項檢查並非隨機）、廣告點擊（曝光本身有偏）、教育（哪些學生被分到某課程）。<strong>把預測重新詮釋為效用選擇</strong>則適用於任何「人在多選項中做決策」的建模——求職媒合、路線規劃、商品定價。CEINN 的具體公式是為推薦量身打造，但「用因果工具去偏 + 用經濟結構增加可解釋性」這個配方是通用的。</div>
+  </details>
+</section>
+
+<section id="qa-bank">
+  <h2>★ 問答快速索引（臨場速查）</h2>
+  <p class="h2-en">Quick Q&amp;A index for the poster session</p>
+  <p>海報展當天，依提問者背景可能會問到的問題彙整。每題標了適合的回答深度。</p>
+
+  <h3>給零基礎的常見問題</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>可能的問題</th><th>一句話回答方向</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">這到底在做什麼？</td><td>讓推薦不要只推熱門，能挖出你會喜歡的冷門好物。</td></tr>
+      <tr><td class="row-label">「推熱門」有什麼不好？</td><td>個人化失效、長尾被埋沒、越推越偏的惡性循環。</td></tr>
+      <tr><td class="row-label">分數那麼小有用嗎？</td><td>那是從上萬商品撈一個的難度；重點是相對贏過其他模型。</td></tr>
+      <tr><td class="row-label">這個能用在哪？</td><td>影音、電商、新聞……任何想做公平、個人化推薦的平台。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>給大一到大三的常見問題</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>可能的問題</th><th>關鍵答點（詳見章節）</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">什麼是 embedding？</td><td>把離散 ID 對應成可學習向量的查找表（§4.1）。</td></tr>
+      <tr><td class="row-label">為什麼用 Transformer？因果遮罩是什麼？</td><td>注意力彙整歷史；因果遮罩 = 不准偷看未來位置（§4.2）。</td></tr>
+      <tr><td class="row-label">IPS 的「逆傾向」是什麼意思？</td><td>除以曝光機率，補償冷門物品（重要性抽樣，§5.1）。</td></tr>
+      <tr><td class="row-label">什麼是資料洩漏？你怎麼避免？</td><td>偷看未來/測試集；用時序分割 + fit/transform 分離（§3）。</td></tr>
+      <tr><td class="row-label">驗證集和測試集差在哪？</td><td>模擬考 vs 正式大考；測試集才是真泛化（§8.1）。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>給大四以上的進階問題</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>可能的問題</th><th>關鍵答點（詳見章節）</th></tr></thead>
+    <tbody>
+      <tr><td class="row-label">GRL 為何等價於 minimax？怎麼驗證去混淆成功？</td><td>反向梯度反號 = 單步對抗；用 Confounding AUC 驗證（§5.2）。</td></tr>
+      <tr><td class="row-label">為何 softmax 能詮釋成離散選擇模型？</td><td>Gumbel 誤差假設下，McFadden 條件 logit 即 softmax（§6.1）。</td></tr>
+      <tr><td class="row-label">CEINN 和 SASRec 的本質差異？</td><td>同骨幹，差在去偏 + 經濟效用兩模組（§9）。</td></tr>
+      <tr><td class="row-label">為何驗證輸、測試贏？</td><td>留一分割的時間結構 + 去偏帶來更穩健泛化（§8.1）。</td></tr>
+      <tr><td class="row-label">統計顯著性？多種子？</td><td>代表性單次；微小差距保守視為打平，多種子待補（§8.2、§10）。</td></tr>
+      <tr><td class="row-label">訓練/評估候選池不一致的影響？</td><td>已知限制，需 in-batch hard negatives（§7.4、§10）。</td></tr>
+      <tr><td class="row-label">這套方法的可遷移性？</td><td>因果去偏 + 效用詮釋可遷移至醫療、廣告、教育等有選擇偏差的場景（§10）。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>一分鐘電梯簡報</h3>
+  <div class="card intuition">
+    <span class="card-tag">▧ 電梯簡報腳本</span>
+    <p>「推薦系統有個老問題：它只看得到『被曝光過』的互動，而熱門商品天生更容易曝光，所以模型越學越偏熱門，冷門好物被埋沒。我們的 CEINN 做兩件事——第一，借因果推論的工具，把這種曝光偏差校正掉，還強迫模型『忘記』流行度；第二，借經濟學的選擇理論，把推薦分數從單純的『相似度』改成『想要程度減去選它的成本』。結果在兩個公開資料集的最終測試集上，CEINN 整體贏過包括 SASRec、BERT4Rec 在內的五個經典模型，而且冷門商品的改善特別明顯——代表它學到的偏好更穩健、更會舉一反三。」</p>
+  </div>
+</section>
+
+</main>
+</div>
+</div>
+<footer>機器學習觀念與應用 | CEINN: Causal Economics-Informed Neural Networks for Sequential Recommendation (2026)</footer>
+<a href="#" class="toplink" title="回到頂端">↑</a>
+</body>
+</html>
